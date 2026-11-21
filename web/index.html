@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plutus — Private Hybrid AI Portfolio Vault</title>
+    <link rel="icon" type="image/svg+xml" href="/plutus-icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <section id="auth-screen" class="auth-screen">
+      <div class="auth-shell">
+        <div class="auth-hero">
+          <div>
+            <div class="logo-mark">
+              <span class="logo-dot">
+                <img src="/plutus-icon.svg" alt="Plutus" />
+              </span>
+              <span>Plutus</span>
+              <span class="pill green">Local-First Vault</span>
+            </div>
+            <h1>Public research in the cloud.<br />Personal advice on your device.</h1>
+            <p class="lead">
+              A private hybrid portfolio ledger powered by <strong>Firebase AI Logic</strong> — Gemini Nano locally with cloud fallback for public research.
+            </p>
+          </div>
+
+          <ul class="arch-list">
+            <li>
+              <strong>IndexedDB Vault:</strong> Positions, cost basis, and private notes stay strictly in your browser.
+            </li>
+            <li>
+              <strong>On-Device Routing:</strong> Personal prompts run locally via <code>ONLY_ON_DEVICE</code> or require explicit anonymized consent.
+            </li>
+            <li>
+              <strong>Public Cloud Tools:</strong> Yahoo Finance &amp; Tavily fetch public ticker data only, attested by Firebase App Check.
+            </li>
+          </ul>
+        </div>
+
+        <div class="auth-card">
+          <h2>Open Vault</h2>
+          <p class="muted" style="margin: 0">
+            Explore with a synthetic 12-holding demo portfolio or sign in to your vault.
+          </p>
+
+          <button id="btn-demo-login" class="btn-demo">Try Demo Portfolio (Guest)</button>
+          <button id="btn-google-login" class="secondary">Continue with Google</button>
+
+          <div class="divider">or email &amp; password</div>
+
+          <form id="email-auth-form" style="display: flex; flex-direction: column; gap: 10px">
+            <label class="field">
+              Email
+              <input id="auth-email" type="email" placeholder="you@example.com" required />
+            </label>
+            <label class="field">
+              Password
+              <input id="auth-password" type="password" placeholder="At least 6 characters" minlength="6" required />
+            </label>
+            <div class="row">
+              <button type="submit" style="flex: 1">Sign In</button>
+              <button type="button" id="btn-email-signup" class="secondary" style="flex: 1">Create Account</button>
+            </div>
+          </form>
+
+          <div id="auth-error" class="banner red hidden"></div>
+          <p class="muted" style="margin: 4px 0 0; font-size: 0.75rem">
+            Educational research tool only — not financial advice. No brokerage connections.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-shell" class="app-layout hidden">
+      <!-- Left Icon-Only Navigation Rail -->
+      <aside class="nav-rail" aria-label="Primary Navigation">
+        <div class="nav-rail-top">
+          <div class="logo-dot" title="Plutus">
+            <img src="/plutus-icon.svg" alt="Plutus" />
+          </div>
+
+          <button
+            type="button"
+            class="nav-icon-btn active"
+            data-tab="home"
+            data-label="Home"
+            aria-label="Home"
+          >
+            <span class="material-symbols-outlined">menu_book</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-icon-btn"
+            data-tab="deepdive"
+            data-label="Deep Dive"
+            aria-label="Deep Dive"
+          >
+            <span class="material-symbols-outlined">biotech</span>
+          </button>
+
+          <button
+            type="button"
+            class="nav-icon-btn"
+            data-tab="telemetry"
+            data-label="Privacy"
+            aria-label="Privacy"
+          >
+            <span class="material-symbols-outlined">shield_lock</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-nav-options"
+            class="nav-icon-btn"
+            data-label="Options"
+            aria-label="Options"
+            aria-expanded="false"
+          >
+            <span class="material-symbols-outlined">tune</span>
+          </button>
+        </div>
+
+        <div class="nav-rail-bottom">
+          <button
+            type="button"
+            id="btn-nav-nano"
+            class="nav-icon-btn"
+            data-label="Nano Status"
+            aria-label="Nano Status"
+          >
+            <span class="material-symbols-outlined">memory</span>
+            <span id="nano-status-dot" class="nav-dot brass"></span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-open-signout"
+            class="nav-icon-btn"
+            data-label="Sign Out"
+            aria-label="Sign Out"
+          >
+            <span class="material-symbols-outlined">logout</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Options Popover beside Sidebar (Mutually Exclusive) -->
+      <div id="options-popover" class="options-popover hidden" role="dialog" aria-label="Routing Options">
+        <div class="options-title">Routing Options</div>
+        <label id="opt-strict-row" class="option-row">
+          <div class="option-text">
+            <strong class="option-label">Strict On-Device</strong>
+            <span class="option-sub">Refuse private queries if Nano is offline</span>
+          </div>
+          <input id="chk-strict-mode" type="checkbox" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
+        <label id="opt-sim-row" class="option-row">
+          <div class="option-text">
+            <strong class="option-label">Simulate Nano Offline</strong>
+            <span class="option-sub">Test Privacy Gate fallback flow</span>
+          </div>
+          <input id="chk-sim-offline" type="checkbox" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
+      </div>
+
+      <!-- Main Workspace -->
+      <main class="workspace-main">
+        <!-- ========== VIEW 1: HOME (35:65 SPLIT, NO CHARTS) ========== -->
+        <section id="tab-home" class="tab-panel">
+          <div class="home-split">
+            <!-- Left 35%: Private Advisor Chat ONLY -->
+            <div class="home-chat-pane">
+              <div class="chat-pane-head">
+                <h2>Personal advisor</h2>
+                <div class="row" style="gap: 6px; flex-wrap: nowrap">
+                  <select
+                    id="chat-mode-select"
+                    aria-label="Advisor mode"
+                    style="width: auto; padding: 5px 10px; font-size: 0.78rem"
+                  >
+                    <option value="on-device">On-device</option>
+                    <option value="cloud">Cloud</option>
+                  </select>
+                  <button
+                    type="button"
+                    id="btn-new-thread"
+                    class="ghost sm"
+                    title="New thread"
+                    aria-label="New thread"
+                  >
+                    <span class="material-symbols-outlined" style="font-size: 18px">restart_alt</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="chat-feed" class="chat-feed"></div>
+
+              <form id="chat-form" class="chat-composer">
+                <textarea
+                  id="chat-input"
+                  rows="2"
+                  placeholder="Ask about your holdings, notes, or concepts…"
+                ></textarea>
+                <button type="submit" id="btn-chat-send" aria-label="Send message" title="Send">
+                  <span class="material-symbols-outlined" style="font-size: 18px">arrow_upward</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right 65%: 3 KPIs + Full-Height Holdings Ledger -->
+            <div class="home-ledger-pane">
+              <div class="home-kpi-strip">
+                <div class="home-kpi-item">
+                  <div class="kpi-label">Total Portfolio Value</div>
+                  <div id="kpi-total-val" class="kpi-val-hero">$0.00</div>
+                  <div id="kpi-pos-count" class="kpi-sub">0 holdings</div>
+                </div>
+                <div class="home-kpi-item">
+                  <div class="kpi-label">Current Day Returns</div>
+                  <div class="row" style="gap: 8px; align-items: baseline">
+                    <div id="kpi-day-move" class="kpi-val-day">$0.00</div>
+                    <span id="kpi-day-pct" class="pill">0.00%</span>
+                  </div>
+                </div>
+                <div class="home-kpi-item">
+                  <div class="kpi-label">Most Profitable</div>
+                  <div class="row" style="gap: 8px; align-items: baseline">
+                    <div id="kpi-best-ticker" class="kpi-val-day">—</div>
+                    <span id="kpi-best-pct" class="pill">—</span>
+                  </div>
+                  <div id="kpi-best-sub" class="kpi-sub">No holdings yet</div>
+                </div>
+              </div>
+
+              <article class="ledger-card">
+                <div class="ledger-toolbar">
+                  <div class="row" style="gap: 12px">
+                    <h2>Holdings</h2>
+                    <input
+                      id="grid-quick-filter"
+                      type="text"
+                      placeholder="Search ticker…"
+                      aria-label="Search holdings"
+                      style="width: 175px; padding: 5px 10px; font-size: 0.8rem"
+                    />
+                  </div>
+                  <div class="row" style="gap: 6px">
+                    <button type="button" id="btn-open-add-modal" class="sm">
+                      <span class="material-symbols-outlined" style="font-size: 16px">add</span>
+                      Add Position
+                    </button>
+                    <button type="button" id="btn-refresh-market" class="secondary sm">Refresh</button>
+                    <button type="button" id="btn-load-demo" class="secondary sm">Demo</button>
+                    <button type="button" id="btn-export-csv" class="secondary sm">Export CSV</button>
+                  </div>
+                </div>
+
+                <div id="market-status-banner" class="banner hidden"></div>
+                <div id="positions-grid" class="ag-grid-host"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 2: DEEP DIVE (/deep-dive) ========== -->
+        <section id="tab-deepdive" class="tab-panel hidden">
+          <div class="page-wrap">
+            <div class="dd-picker-wrap">
+              <div class="dd-picker-bar">
+                <select id="dd-holding-select" aria-label="Select portfolio ticker">
+                  <option value="">No holdings yet</option>
+                </select>
+                <button type="button" id="btn-run-deepdive">Run Cloud Deep Dive</button>
+              </div>
+              <div id="dd-status" class="banner red hidden dd-status-inline"></div>
+            </div>
+
+            <div id="dd-result-area" class="hidden">
+              <article class="card dd-report-card">
+                <div class="dd-report-top">
+                  <p id="dd-report-headline" class="dd-headline-lead"></p>
+                  <div class="row">
+                    <span id="dd-source-badge" class="pill brass">Cloud</span>
+                    <button type="button" id="btn-save-deepdive" class="secondary sm">Save Report</button>
+                  </div>
+                </div>
+
+                <p id="dd-thesis-box" class="dd-thesis-copy"></p>
+
+                <div id="dd-fundamentals-strip" class="dd-fund-strip hidden"></div>
+
+                <div class="dd-bull-bear-band">
+                  <div class="dd-case-col">
+                    <h4>Bull Case</h4>
+                    <ul id="dd-bull"></ul>
+                  </div>
+                  <div class="dd-case-col dd-case-col-right">
+                    <h4>Bear Case</h4>
+                    <ul id="dd-bear"></ul>
+                  </div>
+                </div>
+
+                <div class="dd-open-grid">
+                  <div class="dd-open-section">
+                    <h4>Key Risks</h4>
+                    <ul id="dd-risks"></ul>
+                  </div>
+                  <div class="dd-open-section">
+                    <h4>Catalysts &amp; Metrics</h4>
+                    <ul id="dd-catalysts"></ul>
+                  </div>
+                </div>
+
+                <div class="dd-section-block">
+                  <h4>6-Month Price Trend</h4>
+                  <div id="chart-dd-price" class="chart-box" style="height: 220px"></div>
+                </div>
+
+                <div class="dd-section-block dd-open-section">
+                  <h4>Public Sources</h4>
+                  <ul id="dd-sources"></ul>
+                </div>
+
+                <details class="receipt-box">
+                  <summary>Deep Dive Privacy Receipt</summary>
+                  <pre id="dd-receipt-pre" class="receipt-pre"></pre>
+                </details>
+              </article>
+            </div>
+
+            <article class="card" style="margin-top: 16px">
+              <div class="card-head">
+                <div>
+                  <h3>Saved Research</h3>
+                  <span class="muted">Public Deep Dive reports saved in Firestore.</span>
+                </div>
+                <button type="button" id="btn-reload-saved" class="secondary sm">Refresh</button>
+              </div>
+              <div id="saved-research-list" class="muted">No saved reports yet.</div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 3: PRIVACY & TELEMETRY (/privacy) ========== -->
+        <section id="tab-telemetry" class="tab-panel hidden">
+          <div class="page-wrap">
+            <div class="grid-2" style="margin-bottom: 16px">
+              <article class="card">
+                <div class="card-head">
+                  <h3>Hybrid Inference Telemetry</h3>
+                  <button type="button" id="btn-clear-telemetry" class="secondary sm">Clear Log</button>
+                </div>
+                <div id="chart-telemetry" class="chart-box"></div>
+              </article>
+
+              <article class="card services-card">
+                <div class="card-head">
+                  <h3>Firebase Services &amp; Storage</h3>
+                  <button type="button" id="btn-refresh-rc" class="secondary sm">Refresh Config</button>
+                </div>
+                <div class="service-info-list">
+                  <div id="rc-info-box" class="service-info-item"></div>
+                  <div id="appcheck-info-box" class="service-info-item"></div>
+                  <div id="storage-quota-box" class="service-info-item">Checking local IndexedDB quota…</div>
+                </div>
+              </article>
+            </div>
+
+            <article class="card">
+              <div class="card-head">
+                <h3>Inference Audit Log</h3>
+                <span class="muted">Records actual <code>inferenceSource</code>, latency, and cloud payload size.</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Feature</th>
+                      <th>Mode</th>
+                      <th>Source</th>
+                      <th>Model</th>
+                      <th>Latency</th>
+                      <th>Cloud Payload</th>
+                    </tr>
+                  </thead>
+                  <tbody id="telemetry-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== MODAL: ADD / UPDATE / IMPORT POSITION ==================== -->
+    <div id="modal-add-position" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="card-head">
+          <h3 id="add-modal-title">Add Position</h3>
+          <button
+            type="button"
+            id="btn-add-modal-close"
+            class="ghost sm"
+            aria-label="Close modal"
+            title="Close"
+          >
+            <span class="material-symbols-outlined" style="font-size: 18px">close</span>
+          </button>
+        </div>
+
+        <div id="add-modal-subtabs" class="subtabs">
+          <button type="button" class="subtab active" data-input-tab="manual">Manual Entry</button>
+          <button type="button" class="subtab" data-input-tab="csv">Upload CSV</button>
+        </div>
+
+        <!-- Subtab 1: Manual Entry (Add / Buy More / Sell / Set Exact) -->
+        <form id="input-manual" class="input-pane" style="display: flex; flex-direction: column; gap: 12px">
+          <div id="man-current-summary" class="banner hidden"></div>
+
+          <div id="man-mode-bar" class="pos-mode-bar hidden" role="group" aria-label="Position action">
+            <button type="button" class="pos-mode-btn active" data-pos-mode="buy">Buy More</button>
+            <button type="button" class="pos-mode-btn" data-pos-mode="sell">Sell</button>
+            <button type="button" class="pos-mode-btn" data-pos-mode="exact">Set Exact</button>
+          </div>
+
+          <div id="man-form-grid" class="form-grid">
+            <label class="field">
+              Ticker
+              <input id="man-ticker" type="text" placeholder="AAPL" autocomplete="off" required />
+            </label>
+            <label class="field">
+              <span class="pos-label-row">
+                <span id="man-shares-label">Shares</span>
+                <button type="button" id="btn-man-sell-all" class="pos-sell-all-btn hidden">Sell all</button>
+              </span>
+              <input id="man-shares" type="number" step="any" min="0.0001" placeholder="25" required />
+            </label>
+            <label id="man-cost-field" class="field">
+              <span id="man-cost-label">Cost Basis ($/sh)</span>
+              <input id="man-cost" type="number" step="any" min="0.01" placeholder="182.50" required />
+            </label>
+          </div>
+
+          <div id="man-preview" class="banner green hidden"></div>
+
+          <label class="field">
+            Private Note (IndexedDB only)
+            <input id="man-notes" type="text" placeholder="Optional thesis or rebalance rule" />
+          </label>
+          <div class="row" style="justify-content: space-between; width: 100%">
+            <button type="button" id="btn-man-delete" class="ghost sm hidden" style="color: var(--red)">
+              Remove Position
+            </button>
+            <div class="row" style="margin-left: auto">
+              <button type="button" id="btn-man-reset" class="secondary">Clear</button>
+              <button type="submit" id="btn-man-save">Save Position</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Subtab 2: Upload CSV -->
+        <div id="input-csv" class="input-pane hidden" style="display: flex; flex-direction: column; gap: 12px">
+          <div class="row" style="justify-content: space-between">
+            <p class="muted" style="margin: 0">
+              Headers: <code>ticker,shares,cost_basis,notes</code> (local parse · duplicate tickers merge by avg cost).
+            </p>
+            <button type="button" id="btn-download-sample-csv" class="secondary sm">Sample CSV</button>
+          </div>
+          <div class="row">
+            <input id="csv-file-input" type="file" accept=".csv,text/csv" style="max-width: 320px" />
+            <label class="toggle-chip">
+              <input id="chk-csv-replace" type="checkbox" />
+              <span>Replace existing portfolio</span>
+            </label>
+          </div>
+          <div id="csv-preview-area" class="hidden" style="display: flex; flex-direction: column; gap: 10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: DEVICE READINESS ==================== -->
+    <div id="modal-readiness" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="card-head">
+          <h3>Gemini Nano — On-Device Readiness</h3>
+          <span id="modal-nano-pill" class="pill amber">Checking…</span>
+        </div>
+        <p id="modal-nano-detail" class="muted" style="margin: 0"></p>
+
+        <div id="modal-nano-progress-wrap" class="hidden">
+          <div class="progress-bar"><div id="modal-nano-progress-fill" class="progress-fill"></div></div>
+          <div id="modal-nano-progress-text" class="muted" style="margin-top: 6px; font-size: 0.78rem"></div>
+        </div>
+
+        <div class="banner">
+          Chrome requires a direct click to activate or download Gemini Nano for <code>ONLY_ON_DEVICE</code> private prompts. If unavailable, Plutus falls back via the anonymized Privacy Gate.
+        </div>
+
+        <details style="font-size: 0.82rem; color: var(--muted)">
+          <summary style="cursor: pointer; font-weight: 600; color: var(--text-soft)">Enable Gemini Nano in Chrome Desktop (139+)</summary>
+          <ol style="margin: 8px 0 0; padding-left: 18px">
+            <li>Set <code>chrome://flags/#optimization-guide-on-device-model</code> to <strong>Enabled BypassPerfRequirement</strong>.</li>
+            <li>Set <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> to <strong>Enabled</strong>.</li>
+            <li>Relaunch Chrome and click <strong>Activate / Download Gemini Nano</strong>.</li>
+          </ol>
+        </details>
+
+        <div class="row" style="justify-content: flex-end">
+          <button type="button" id="btn-modal-activate-nano">Activate / Download Gemini Nano</button>
+          <button type="button" id="btn-modal-continue" class="secondary">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PRIVACY GATE CONSENT ==================== -->
+    <div id="modal-consent" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="card-head">
+          <h3>Privacy Gate — Gemini Nano Unavailable</h3>
+          <span class="pill amber">Consent Required</span>
+        </div>
+        <p class="muted" style="margin: 0">
+          Your prompt uses private portfolio context while Gemini Nano is offline. Raw share counts, cost basis, and notes are never sent to the cloud.
+        </p>
+
+        <div class="banner green">
+          <strong>Stripped locally:</strong>
+          <ul id="consent-stripped-list" style="margin: 6px 0 0; padding-left: 18px; font-size: 0.82rem"></ul>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom: 6px; font-weight: 600">
+            Anonymized payload for <code id="consent-model-name">gemini-3.8-flash</code>:
+          </div>
+          <pre id="consent-payload-pre" class="receipt-pre"></pre>
+        </div>
+
+        <div class="row" style="justify-content: flex-end">
+          <button type="button" id="btn-consent-cancel" class="secondary">Cancel (Send Nothing)</button>
+          <button type="button" id="btn-consent-approve">Approve &amp; Send Anonymized</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SIGN OUT ==================== -->
+    <div id="modal-signout" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 460px">
+        <div class="card-head">
+          <h3>Sign Out</h3>
+          <span id="user-label" class="pill">—</span>
+        </div>
+        <p class="muted" style="margin: 0">
+          Your holdings, private notes, and chat history remain stored locally in IndexedDB unless wiped below.
+        </p>
+        <label class="toggle-chip" style="padding: 10px 12px; border-radius: var(--radius)">
+          <input id="chk-wipe-local" type="checkbox" />
+          <span>Also wipe local portfolio &amp; chat data on this device</span>
+        </label>
+        <div class="row" style="justify-content: flex-end">
+          <button type="button" id="btn-signout-cancel" class="secondary">Cancel</button>
+          <button type="button" id="btn-signout-confirm" class="danger">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
