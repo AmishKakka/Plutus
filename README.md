@@ -1,4 +1,6 @@
-# Plutus
+<h1 align="center">
+  <img src="./web/public/plutus-icon.svg" alt="Plutus" width="60" height="60" valign="middle" />&nbsp;Plutus
+</h1>
 
 > **Public research in the cloud. Personal advice on your device.**
 
@@ -45,5 +47,10 @@ npm --prefix web run build
 npm --prefix functions run build
 npx -y firebase-tools@latest deploy --only firestore:rules,functions,hosting,remoteconfig --project <project-id>
 ```
+
+## Firebase Docs
+
+- [Firebase AI Logic — Hybrid Inference on Web](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started)
+- [Chrome Built-in AI — Prompt API (Gemini Nano)](https://developer.chrome.com/docs/ai/prompt-api)
 
 > Educational research tool using synthetic or user-entered holdings only — not financial advice. No production secrets or user PII are committed to this repository.

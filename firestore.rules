@@ -1,7 +1,5 @@
 rules_version = '2';
 
-// Note: Review and customize these rules before scaling beyond hackathon/prototype usage.
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
