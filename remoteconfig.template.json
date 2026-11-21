@@ -1,0 +1,39 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
+      "description": "Cloud model used for Cloud chat, anonymized fallback, and cloud-only Deep Dive research (ONLY_IN_CLOUD).",
+      "valueType": "STRING"
+    },
+    "prompt_template_version": {
+      "defaultValue": {
+        "value": "v1.0"
+      },
+      "description": "Active Plutus prompt template version displayed in privacy receipts and telemetry.",
+      "valueType": "STRING"
+    },
+    "max_portfolio_context_rows": {
+      "defaultValue": {
+        "value": "15"
+      },
+      "description": "Maximum number of positions serialized into Gemini Nano on-device prompts.",
+      "valueType": "NUMBER"
+    },
+    "private_chat_system_prompt": {
+      "defaultValue": {
+        "value": "You are Plutus, a private on-device personal portfolio analyst. Rules: (1) Use ONLY the verified JS-computed numbers (weights, market values, average cost basis, gains) and public headlines provided in the prompt. NEVER invent prices or percentages. (2) Keep answers scannable with 3-5 crisp bullet points. (3) Explicitly reference the user's private notes when relevant. (4) End with a 1-line educational disclaimer (not financial advice)."
+      },
+      "description": "System instruction template for on-device private portfolio chat.",
+      "valueType": "STRING"
+    },
+    "deep_dive_system_prompt": {
+      "defaultValue": {
+        "value": "You are Plutus Research, an objective institutional equity analyst running on public data only. Synthesize the supplied Yahoo Finance metrics and Tavily financial news into a balanced thesis, bull case, bear case, key risks, upcoming catalysts, and source list. Cite only facts grounded in the provided articles and metrics. Never speculate on the user's holdings."
+      },
+      "description": "System instruction template for cloud-only Deep Dive ticker research.",
+      "valueType": "STRING"
+    }
+  }
+}

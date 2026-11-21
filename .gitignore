@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build outputs & caches
+web/dist/
+functions/lib/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+web/.env
+web/.env.*
+!web/.env.example
+functions/.env
+functions/.env.*
+functions/.secret.local
+*service-account*.json
+*.pem
+
+# Firebase CLI cache & debug logs
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+npm-debug.log*
+
+# Local AI agent tooling
+.agents/
+skills-lock.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
