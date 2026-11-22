@@ -1,76 +1,16 @@
 export const DEMO_POSITIONS = [
-  {
-    ticker: "NVDA",
-    shares: 75,
-    costBasis: 92.4,
-    notes: "Core AI infra winner; trim 20% if weight exceeds 18%",
-  },
-  {
-    ticker: "AAPL",
-    shares: 45,
-    costBasis: 182.5,
-    notes: "Long-term compounder, hold for services margin growth",
-  },
-  {
-    ticker: "MSFT",
-    shares: 28,
-    costBasis: 342.0,
-    notes: "Enterprise cloud anchor; monitor AI capex payoff",
-  },
-  {
-    ticker: "GOOGL",
-    shares: 55,
-    costBasis: 144.2,
-    notes: "Search + Cloud valuation discount; watch antitrust headlines",
-  },
-  {
-    ticker: "AMZN",
-    shares: 42,
-    costBasis: 168.0,
-    notes: "AWS re-acceleration and retail logistics margin expansion",
-  },
-  {
-    ticker: "META",
-    shares: 15,
-    costBasis: 445.0,
-    notes: "High ad ROI; keep an eye on capex guidance",
-  },
-  {
-    ticker: "AVGO",
-    shares: 30,
-    costBasis: 174.5,
-    notes: "Custom ASIC infrastructure leader; watch hyperscaler demand",
-  },
-  {
-    ticker: "JPM",
-    shares: 26,
-    costBasis: 196.0,
-    notes: "Quality financials ballast and dividend growth",
-  },
-  {
-    ticker: "UNH",
-    shares: 12,
-    costBasis: 548.0,
-    notes: "Defensive healthcare allocation; monitor medical cost ratio",
-  },
-  {
-    ticker: "XOM",
-    shares: 48,
-    costBasis: 124.8,
-    notes: "Energy inflation hedge and free cash flow yield",
-  },
-  {
-    ticker: "VOO",
-    shares: 25,
-    costBasis: 468.0,
-    notes: "Core S&P 500 index anchor, never sell",
-  },
-  {
-    ticker: "SGOV",
-    shares: 110,
-    costBasis: 100.35,
-    notes: "Short-term Treasury dry powder for pullbacks",
-  },
+  { ticker: "NVDA", shares: 75, costBasis: 92.4 },
+  { ticker: "AAPL", shares: 45, costBasis: 182.5 },
+  { ticker: "MSFT", shares: 28, costBasis: 342.0 },
+  { ticker: "GOOGL", shares: 55, costBasis: 144.2 },
+  { ticker: "AMZN", shares: 42, costBasis: 168.0 },
+  { ticker: "META", shares: 15, costBasis: 445.0 },
+  { ticker: "AVGO", shares: 30, costBasis: 174.5 },
+  { ticker: "JPM", shares: 26, costBasis: 196.0 },
+  { ticker: "UNH", shares: 12, costBasis: 548.0 },
+  { ticker: "XOM", shares: 48, costBasis: 124.8 },
+  { ticker: "VOO", shares: 25, costBasis: 468.0 },
+  { ticker: "SGOV", shares: 110, costBasis: 100.35 },
 ];
 
 // Realistic fallback prices shown before live Yahoo quotes refresh (or if offline)
@@ -90,13 +30,13 @@ export const DEMO_FALLBACK_QUOTES = {
 };
 
 export const SAMPLE_CSV_TEXT = [
-  "ticker,shares,cost_basis,notes",
-  'NVDA,75,92.40,"Core AI infra winner; trim 20% if weight exceeds 18%"',
-  'AAPL,45,182.50,"Long-term compounder, hold for services margin growth"',
-  'MSFT,28,342.00,"Enterprise cloud anchor; monitor AI capex payoff"',
-  'GOOGL,55,144.20,"Search + Cloud valuation discount"',
-  'AVGO,30,174.50,"Custom ASIC infrastructure leader; watch hyperscaler demand"',
-  'UNH,12,548.00,"Defensive healthcare allocation; monitor medical cost ratio"',
-  'XOM,48,124.80,"Energy inflation hedge and free cash flow yield"',
-  'VOO,25,468.00,"Core S&P 500 index anchor"',
+  "ticker,shares,cost_basis",
+  "NVDA,75,92.40",
+  "AAPL,45,182.50",
+  "MSFT,28,342.00",
+  "GOOGL,55,144.20",
+  "AVGO,30,174.50",
+  "UNH,12,548.00",
+  "XOM,48,124.80",
+  "VOO,25,468.00",
 ].join("\n");

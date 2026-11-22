@@ -6,7 +6,7 @@ export function getCloudModelName(cfg = getActiveConfig()) {
 }
 
 /**
- * Strictly on-device model for private portfolio data & notes.
+ * Strictly on-device model for private portfolio holdings & cost basis.
  * Fails closed (throws) if Gemini Nano is unavailable — never silently leaks to cloud.
  */
 export function createPrivateOnDeviceModel() {

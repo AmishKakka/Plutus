@@ -37,6 +37,7 @@ import { getCloudModelName } from "./ai/models.js";
 import {
   buildAnonymizedCloudChatPrompt,
   buildCloudChatPrompt,
+  buildDeepDivePositionPrompt,
   buildDeepDivePrompt,
   buildPrivateChatPrompt,
 } from "./ai/prompts.js";
@@ -46,6 +47,7 @@ import {
   getPrivateModelInstance,
   isDeviceModelInitialized,
   routeCloudChatInference,
+  routeDeepDivePositionOverlay,
   routeDeepDiveResearch,
   routePrivateInference,
 } from "./ai/router.js";
@@ -97,20 +99,20 @@ const state = {
   nanoInfo: null,
   appCheckVerified: null,
   lastDeepDive: null,
+  lastDeepDiveContext: null,
   savedResearch: [],
   savedResearchLoaded: false,
-  pendingCsvRows: [],
 };
 
 // ==================== UTILITIES ====================
 let toastTimer = null;
-function showToast(msg, durationMs = 3400) {
+function showToast(msg) {
   const el = $("toast");
   if (!el) return;
   el.textContent = msg;
   el.classList.remove("hidden");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add("hidden"), durationMs);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3400);
 }
 
 function sourceBadgeHtml(receipt) {
@@ -270,6 +272,9 @@ $("btn-modal-activate-nano")?.addEventListener("click", async () => {
     await refreshNanoStatus(false);
     showToast("Gemini Nano is active for private on-device inference.");
     setTimeout(() => $("modal-readiness").classList.add("hidden"), 600);
+    if (state.lastDeepDive && !state.simulateNanoOffline) {
+      runDeepDivePositionOverlay(state.lastDeepDive, state.lastDeepDiveContext);
+    }
   } catch (err) {
     text.textContent = `Could not activate Nano: ${err?.message || err}. Plutus will use Privacy Gate + Cloud fallback.`;
     showToast("Nano unavailable on this browser — Cloud + Privacy Guard ready.");
@@ -428,7 +433,7 @@ $("chk-strict-mode")?.addEventListener("change", async (e) => {
   syncOptionsUi();
 
   if (state.user) {
-    firestoreApi.saveUserSettings(state.user.uid, { strictMode: state.strictMode, theme: "light" });
+    firestoreApi.saveUserSettings(state.user.uid, { strictMode: state.strictMode });
   }
   if (wasSim) {
     await refreshNanoStatus(false);
@@ -450,7 +455,7 @@ $("chk-sim-offline")?.addEventListener("change", async (e) => {
   syncOptionsUi();
 
   if (wasStrict && state.user) {
-    firestoreApi.saveUserSettings(state.user.uid, { strictMode: false, theme: "light" });
+    firestoreApi.saveUserSettings(state.user.uid, { strictMode: false });
   }
   await refreshNanoStatus(false);
   showToast(
@@ -705,7 +710,6 @@ function syncPositionModalUi({ populateExact = false } = {}) {
     if (populateExact) {
       if (sharesInput) sharesInput.value = existing.shares;
       if (costInput) costInput.value = existing.costBasis;
-      if ($("man-notes")) $("man-notes").value = existing.notes || "";
     }
     if (saveBtn) {
       saveBtn.textContent = "Save Exact Values";
@@ -738,7 +742,6 @@ function openAddPositionModal({ editTicker = null } = {}) {
       tickerInput.value = existing.ticker;
       tickerInput.readOnly = true;
     }
-    if ($("man-notes")) $("man-notes").value = existing.notes || "";
     syncPositionModalUi();
     $("modal-add-position").classList.remove("hidden");
     $("man-shares")?.focus();
@@ -960,7 +963,6 @@ $("csv-file-input")?.addEventListener("change", async (e) => {
   area.classList.remove("hidden");
 
   if (file.size > MAX_CSV_FILE_BYTES) {
-    state.pendingCsvRows = [];
     const mb = (file.size / (1024 * 1024)).toFixed(2);
     area.innerHTML = `<div class="banner red"><strong>File too large (${mb} MB):</strong> Client-side CSV import is capped at 5 MB (max 1,000 rows).</div>`;
     return;
@@ -968,7 +970,6 @@ $("csv-file-input")?.addEventListener("change", async (e) => {
 
   const text = await file.text();
   const { validRows, errors } = parsePortfolioCsv(text);
-  state.pendingCsvRows = validRows;
 
   const errHtml = errors.length
     ? `<div class="banner red"><strong>Validation issues (${errors.length}):</strong><br/>${errors.slice(0, 6).map(escapeHtml).join("<br/>")}</div>`
@@ -984,13 +985,13 @@ $("csv-file-input")?.addEventListener("change", async (e) => {
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Ticker</th><th>Shares</th><th>Cost Basis</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Ticker</th><th>Shares</th><th>Cost Basis</th></tr></thead>
           <tbody>
             ${validRows
               .slice(0, 8)
               .map(
                 (r) =>
-                  `<tr><td><strong>${escapeHtml(r.ticker)}</strong></td><td>${r.shares}</td><td>${fmtUsd(r.costBasis)}</td><td class="note-cell">${escapeHtml(r.notes)}</td></tr>`
+                  `<tr><td><strong>${escapeHtml(r.ticker)}</strong></td><td>${r.shares}</td><td>${fmtUsd(r.costBasis)}</td></tr>`
               )
               .join("")}
           </tbody>
@@ -1005,8 +1006,7 @@ $("csv-file-input")?.addEventListener("change", async (e) => {
   if (confirmBtn) {
     confirmBtn.addEventListener("click", async () => {
       const replace = $("chk-csv-replace").checked;
-      const saved = await bulkSavePositions(state.user.uid, state.pendingCsvRows, replace);
-      state.pendingCsvRows = [];
+      const saved = await bulkSavePositions(state.user.uid, validRows, replace);
       area.classList.add("hidden");
       area.innerHTML = "";
       $("csv-file-input").value = "";
@@ -1033,14 +1033,12 @@ $("input-manual")?.addEventListener("submit", async (e) => {
   const ticker = $("man-ticker").value.trim().toUpperCase();
   const shares = Number($("man-shares").value);
   const costBasis = Number($("man-cost").value);
-  const notes = $("man-notes").value.trim();
   const existing = getExistingHolding(ticker);
   const mode = existing ? state.posModal.mode : "buy";
-  const replaceNotes = Boolean(state.posModal.editingTicker);
 
   try {
     if (mode === "sell") {
-      const res = await sellPosition(state.user.uid, { ticker, shares, notes, replaceNotes });
+      const res = await sellPosition(state.user.uid, { ticker, shares });
       closeAddPositionModal();
       await reloadPortfolioState();
       if (res.removed) {
@@ -1054,14 +1052,14 @@ $("input-manual")?.addEventListener("submit", async (e) => {
     }
 
     if (mode === "exact") {
-      const saved = await savePosition(state.user.uid, { ticker, shares, costBasis, notes });
+      const saved = await savePosition(state.user.uid, { ticker, shares, costBasis });
       closeAddPositionModal();
       await reloadPortfolioState();
       showToast(`Updated ${saved.ticker} to ${saved.shares} sh @ ${fmtUsd(saved.costBasis)} avg.`);
       return;
     }
 
-    const res = await buyPosition(state.user.uid, { ticker, shares, costBasis, notes, replaceNotes });
+    const res = await buyPosition(state.user.uid, { ticker, shares, costBasis });
     closeAddPositionModal();
     await reloadPortfolioState();
     if (res.merged) {
@@ -1086,7 +1084,7 @@ async function renderChatFeed(preloadedMessages = null) {
   if (!messages.length) {
     feed.innerHTML = `
       <p class="muted" style="margin: 0">
-        Ask about your holdings, private notes, performance, or market concepts. Private prompts stay on-device.
+        Ask about your holdings, performance, or market concepts. Private prompts stay on-device.
       </p>
     `;
     return messages;
@@ -1308,6 +1306,7 @@ async function runDeepDive(tickerInput) {
 
     const series = researchContext.series || [];
     state.lastDeepDive = report;
+    state.lastDeepDiveContext = researchContext;
 
     renderDeepDiveReport(report, series, receipt, researchContext);
     status?.classList.add("hidden");
@@ -1321,6 +1320,200 @@ async function runDeepDive(tickerInput) {
   } finally {
     btn.disabled = false;
     btn.textContent = "Run Cloud Deep Dive";
+  }
+}
+
+let ddOverlaySeq = 0;
+
+async function runDeepDivePositionOverlay(report, researchContext = null) {
+  const callout = $("dd-position-callout");
+  if (!callout || !state.user || !report?.ticker) {
+    callout?.classList.add("hidden");
+    return;
+  }
+
+  const seq = ++ddOverlaySeq;
+  const ticker = String(report.ticker).trim().toUpperCase();
+  const positionRow = (state.metrics?.rows || []).find((r) => r.ticker === ticker) || null;
+  const totals = state.metrics?.totals || {};
+
+  const titleEl = $("dd-position-title");
+  const badgeEl = $("dd-position-badge");
+  const metricsEl = $("dd-position-metrics");
+  const bodyEl = $("dd-position-body");
+  const receiptWrap = $("dd-position-receipt-wrap");
+  const receiptPre = $("dd-position-receipt-pre");
+  const refreshBtn = $("btn-dd-position-refresh");
+
+  callout.classList.remove("hidden");
+  receiptWrap?.classList.add("hidden");
+  if (receiptPre) receiptPre.textContent = "";
+
+  if (titleEl) {
+    titleEl.textContent = positionRow
+      ? `What This Means for Your ${ticker} Position`
+      : `What This Means for Your Portfolio (${ticker} Not Held)`;
+  }
+
+  // Render instant JS-verified local vault snapshot (zero latency, 100% on-device)
+  if (metricsEl) {
+    if (positionRow) {
+      const pnlClass = positionRow.unrealizedPnL >= 0 ? "pos" : "neg";
+      const weightClass = positionRow.weightPct >= 15 ? "warn" : "";
+      metricsEl.innerHTML = `
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Local Holding</span>
+          <span class="dd-pos-stat-val">${positionRow.shares} sh · ${fmtUsd(positionRow.marketValue)}</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Avg Cost Basis</span>
+          <span class="dd-pos-stat-val">${fmtUsd(positionRow.costBasis)}</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Portfolio Weight</span>
+          <span class="dd-pos-stat-val ${weightClass}">${positionRow.weightPct.toFixed(1)}%${positionRow.weightPct >= 15 ? " · High" : ""}</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Unrealized P&amp;L</span>
+          <span class="dd-pos-stat-val ${pnlClass}">${fmtUsd(positionRow.unrealizedPnL)} (${fmtPct(positionRow.unrealizedPnLPct)})</span>
+        </div>
+      `;
+      metricsEl.classList.remove("hidden");
+    } else if (totals.positionCount > 0) {
+      metricsEl.innerHTML = `
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Local Holding</span>
+          <span class="dd-pos-stat-val">0 shares</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Vault Total</span>
+          <span class="dd-pos-stat-val">${fmtUsd(totals.totalValue || 0)}</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Active Positions</span>
+          <span class="dd-pos-stat-val">${totals.positionCount}</span>
+        </div>
+        <div class="dd-pos-stat">
+          <span class="dd-pos-stat-label">Cloud Sync</span>
+          <span class="dd-pos-stat-val pos">0 B (Local Only)</span>
+        </div>
+      `;
+      metricsEl.classList.remove("hidden");
+    } else {
+      metricsEl.classList.add("hidden");
+      metricsEl.innerHTML = "";
+    }
+  }
+
+  if (!totals.positionCount) {
+    if (badgeEl) {
+      badgeEl.className = "pill";
+      badgeEl.textContent = "Local Vault Empty";
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = `<p class="muted" style="margin:0">Add holdings or load the Demo portfolio in your local vault to collide this public cloud report with your holdings and cost basis on-device.</p>`;
+    }
+    return;
+  }
+
+  const wasNanoReady = isDeviceModelInitialized();
+  if (refreshBtn) refreshBtn.disabled = true;
+  if (badgeEl) {
+    badgeEl.className = "pill brass";
+    badgeEl.textContent = "Synthesizing on-device…";
+  }
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="dd-position-loading">
+        <span class="dd-position-dot" aria-hidden="true"></span>
+        <span>Gemini Nano is privately colliding this cloud report with your local ${escapeHtml(ticker)} context…</span>
+      </div>
+    `;
+  }
+
+  const cfg = getActiveConfig();
+  const prompt = buildDeepDivePositionPrompt({
+    report,
+    positionRow,
+    portfolioMetrics: state.metrics,
+    researchContext,
+  });
+
+  const res = await routeDeepDivePositionOverlay({
+    uid: state.user.uid,
+    ticker,
+    prompt,
+    simulateNanoOffline: state.simulateNanoOffline,
+    onChunk: (partial) => {
+      if (seq !== ddOverlaySeq) return;
+      if (bodyEl) bodyEl.innerHTML = renderSafeMarkdown(partial);
+    },
+    cfg,
+  });
+
+  if (seq !== ddOverlaySeq) return;
+  if (refreshBtn) refreshBtn.disabled = false;
+
+  if (res.status === "ready") {
+    if (badgeEl) {
+      badgeEl.className = "pill green";
+      badgeEl.textContent = `On-device · Gemini Nano · ${res.receipt.latencyMs}ms · 0 B cloud`;
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = renderSafeMarkdown(res.text);
+    }
+    if (receiptPre && receiptWrap) {
+      receiptPre.textContent = formatReceiptText(res.receipt);
+      receiptWrap.classList.remove("hidden");
+    }
+    if (wasNanoReady !== isDeviceModelInitialized()) {
+      await refreshNanoStatus(false);
+    }
+    return;
+  }
+
+  if (res.status === "simulated-offline") {
+    if (badgeEl) {
+      badgeEl.className = "pill brass";
+      badgeEl.textContent = "Paused (Simulated Offline) · 0 B cloud";
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div class="dd-position-cta">
+          <span><strong>Simulated Nano Offline is active.</strong> Plutus paused the private takeaway rather than sending your holdings or cost basis to the cloud.</span>
+          <button type="button" id="btn-dd-restore-nano" class="secondary sm">Restore Live Nano</button>
+        </div>
+      `;
+      bodyEl.querySelector("#btn-dd-restore-nano")?.addEventListener("click", async () => {
+        state.simulateNanoOffline = false;
+        syncOptionsUi();
+        await refreshNanoStatus(false);
+        runDeepDivePositionOverlay(state.lastDeepDive, state.lastDeepDiveContext);
+      });
+    }
+    if (receiptPre && receiptWrap && res.receipt) {
+      receiptPre.textContent = formatReceiptText(res.receipt);
+      receiptWrap.classList.remove("hidden");
+    }
+    return;
+  }
+
+  // Gemini Nano unavailable or needs user-gesture activation
+  if (badgeEl) {
+    badgeEl.className = "pill brass";
+    badgeEl.textContent = "On-device Nano required · 0 B cloud";
+  }
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="dd-position-cta">
+        <span>Activate <strong>Gemini Nano</strong> on-device to synthesize a private takeaway combining this cloud report with your local holdings and cost basis — zero bytes are ever sent to the cloud or Firestore.</span>
+        <button type="button" id="btn-dd-activate-nano" class="sm">Activate Gemini Nano</button>
+      </div>
+    `;
+    bodyEl.querySelector("#btn-dd-activate-nano")?.addEventListener("click", async () => {
+      await refreshNanoStatus(false);
+      $("modal-readiness")?.classList.remove("hidden");
+    });
   }
 }
 
@@ -1387,7 +1580,7 @@ function renderDeepDiveFundamentals(ctx) {
 
 function renderDeepDiveReport(report, series, receipt, researchContext = null) {
   $("dd-result-area").classList.remove("hidden");
-  $("dd-report-headline").textContent = report.headline || "";
+  $("dd-report-headline").textContent = report.headline || `${report.ticker} — Public Deep Dive`;
   $("dd-source-badge").className = "pill brass";
   $("dd-source-badge").textContent = `Cloud (${report.model || getCloudModelName()})${receipt ? ` · ${receipt.latencyMs}ms` : ""}`;
   $("dd-thesis-box").innerHTML = `<strong>Investment Thesis:</strong> ${escapeHtml(report.thesis || "")}`;
@@ -1416,15 +1609,25 @@ function renderDeepDiveReport(report, series, receipt, researchContext = null) {
     : "Loaded from saved public Firestore research.";
 
   renderPriceHistoryChart($("chart-dd-price"), report.ticker, series);
+
+  // Immediately collide the public cloud report with the user's private local vault on-device
+  runDeepDivePositionOverlay(report, researchContext);
 }
 
 $("btn-run-deepdive")?.addEventListener("click", () => runDeepDive());
+
+$("btn-dd-position-refresh")?.addEventListener("click", () => {
+  if (!state.lastDeepDive) return;
+  runDeepDivePositionOverlay(state.lastDeepDive, state.lastDeepDiveContext);
+});
 
 $("btn-save-deepdive")?.addEventListener("click", async () => {
   if (!state.user || !state.lastDeepDive) return;
   try {
     await firestoreApi.savePublicResearch(state.user.uid, state.lastDeepDive);
-    showToast(`Saved public ${state.lastDeepDive.ticker} Deep Dive to Firestore.`);
+    showToast(
+      `Saved public ${state.lastDeepDive.ticker} Deep Dive to Firestore (private on-device takeaway not uploaded).`
+    );
     await renderSavedResearchList(true);
   } catch (err) {
     showToast(`Could not save to Firestore: ${err?.message || err}`);
@@ -1468,6 +1671,7 @@ async function renderSavedResearchList(force = false) {
       const found = state.savedResearch.find((x) => x.id === btn.dataset.id);
       if (!found) return;
       state.lastDeepDive = found;
+      state.lastDeepDiveContext = null;
       renderDeepDiveReport(found, state.marketMap[found.ticker]?.series || [], null);
       $("dd-result-area").scrollIntoView({ behavior: "smooth" });
     });
@@ -1583,6 +1787,11 @@ authApi.onAuthStateChanged(async (user) => {
   state.activeTab = null;
   state.savedResearchLoaded = false;
   state.savedResearch = [];
+  state.lastDeepDive = null;
+  state.lastDeepDiveContext = null;
+  ddOverlaySeq += 1;
+  $("dd-result-area")?.classList.add("hidden");
+  $("dd-position-callout")?.classList.add("hidden");
 
   if (!user) {
     closeOptionsPopover();

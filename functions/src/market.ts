@@ -64,11 +64,7 @@ async function fetchYahooSession(): Promise<YahooSession> {
     redirect: "manual",
     signal: AbortSignal.timeout(8000),
   });
-  const setCookies =
-    typeof r1.headers.getSetCookie === "function"
-      ? r1.headers.getSetCookie()
-      : [r1.headers.get("set-cookie")].filter((v): v is string => Boolean(v));
-  const cookie = setCookies.map((c) => c.split(";")[0]).join("; ");
+  const cookie = r1.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 
   const r2 = await fetch("https://query1.finance.yahoo.com/v1/test/getcrumb", {
     headers: {

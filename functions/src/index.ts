@@ -49,7 +49,7 @@ async function mapWithConcurrency<T, R>(
 
 /**
  * Fetches public market quotes, 1-month daily price series, and top recent news
- * for a list of ticker symbols. Strictly public data: never receives shares, cost basis, or notes.
+ * for a list of ticker symbols. Strictly public data: never receives shares or cost basis.
  */
 export const getMarketContext = onCall(
   {
@@ -139,7 +139,7 @@ export const getMarketContext = onCall(
     return {
       results,
       privacyNote:
-        "Only public ticker symbols were sent to Yahoo Finance and Tavily. Share counts, cost basis, and private notes stayed on your device.",
+        "Only public ticker symbols were sent to Yahoo Finance and Tavily. Share counts and cost basis stayed on your device.",
     };
   }
 );

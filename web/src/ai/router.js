@@ -133,7 +133,7 @@ export async function routePrivateInference({
     });
     return {
       text:
-        "Blocked by Strict On-Device Privacy Mode: Gemini Nano is currently unavailable on this device (or simulated offline). Plutus refused to send your private holdings and notes to the cloud. Turn off Strict Mode to review and approve an anonymized cloud fallback, or enable Gemini Nano in Chrome.",
+        "Blocked by Strict On-Device Privacy Mode: Gemini Nano is currently unavailable on this device (or simulated offline). Plutus refused to send your private holdings and cost basis to the cloud. Turn off Strict Mode to review and approve an anonymized cloud fallback, or enable Gemini Nano in Chrome.",
       receipt,
     };
   }
@@ -276,4 +276,72 @@ export async function routeDeepDiveResearch({
   });
 
   return { report: { ...parsed, ticker, model: modelName }, receipt };
+}
+
+
+export async function routeDeepDivePositionOverlay({
+  uid,
+  ticker,
+  prompt,
+  simulateNanoOffline = false,
+  onChunk,
+  cfg = getActiveConfig(),
+}) {
+  const { privateModel: pm } = ensureModels(cfg);
+
+  if (simulateNanoOffline) {
+    return {
+      status: "simulated-offline",
+      text: "",
+      receipt: {
+        sensitivity: "private-overlay",
+        source: "blocked",
+        model: "Simulated Nano Offline (0 B sent)",
+        latencyMs: 0,
+        promptVersion: cfg.prompt_template_version,
+        cloudPayloadBytes: 0,
+        cloudPayloadPreview:
+          "Simulated Nano offline — overlay paused locally. Zero bytes sent to cloud or Firestore.",
+        toolTickersSent: [],
+      },
+    };
+  }
+
+  try {
+    if (!deviceModelInitialized) {
+      await initializeNano(pm);
+      deviceModelInitialized = true;
+    }
+
+    const res = await runModelStream(pm, prompt, onChunk);
+    const receipt = {
+      sensitivity: "private-overlay",
+      source: res.inferenceSource || "on_device",
+      model: "Gemini Nano (on-device)",
+      latencyMs: res.latencyMs,
+      promptVersion: cfg.prompt_template_version,
+      cloudPayloadBytes: 0,
+      cloudPayloadPreview:
+        "Nothing left this device. Synthesized locally from the public cloud Deep Dive + your IndexedDB position & cost basis. Ephemeral in browser only — never saved to Firestore.",
+      toolTickersSent: [],
+    };
+
+    await appendTelemetry(uid, {
+      feature: `Position Overlay (${ticker})`,
+      modeRequested: "ONLY_ON_DEVICE",
+      source: "on_device",
+      model: "Gemini Nano",
+      latencyMs: res.latencyMs,
+      charsSentCloud: 0,
+    });
+
+    return { status: "ready", text: res.text, receipt };
+  } catch (err) {
+    console.info("On-device Deep Dive position overlay unavailable:", err?.message || err);
+    return {
+      status: "unavailable",
+      text: "",
+      receipt: null,
+    };
+  }
 }

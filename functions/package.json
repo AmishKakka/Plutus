@@ -3,10 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "lint": "tsc --noEmit",
-    "build": "tsc",
-    "serve": "npm run build && npx firebase-tools@latest emulators:start --only functions",
-    "shell": "npm run build && npx firebase-tools@latest functions:shell"
+    "build": "tsc"
   },
   "engines": {
     "node": "22"

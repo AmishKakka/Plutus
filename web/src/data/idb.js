@@ -1,6 +1,6 @@
 /**
  * Local-first IndexedDB storage scoped per Firebase UID (`plutus-${uid}`).
- * Sensitive portfolio positions, cost basis, private notes, chat history,
+ * Sensitive portfolio positions, cost basis, chat history,
  * conversation memory, and telemetry NEVER leave this browser.
  */
 
@@ -81,19 +81,6 @@ function cleanTicker(t) {
   return String(t || "").trim().toUpperCase();
 }
 
-function mergeNotes(existingNote, incomingNote) {
-  const parts = [];
-  for (const raw of [existingNote, incomingNote]) {
-    const trimmed = String(raw || "").trim();
-    if (!trimmed) continue;
-    for (const seg of trimmed.split(" · ")) {
-      const s = seg.trim();
-      if (s && !parts.includes(s)) parts.push(s);
-    }
-  }
-  return parts.join(" · ");
-}
-
 function mergeHoldingsList(records) {
   const byTicker = new Map();
   for (const raw of records || []) {
@@ -109,13 +96,11 @@ function mergeHoldingsList(records) {
         ticker,
         rawShares: shares,
         rawCostTotal: shares * costBasis,
-        notes: String(raw.notes || "").trim(),
         updatedAt: Number(raw.updatedAt) || Date.now(),
       });
     } else {
       prev.rawShares += shares;
       prev.rawCostTotal += shares * costBasis;
-      prev.notes = mergeNotes(prev.notes, raw.notes);
       prev.updatedAt = Math.max(prev.updatedAt, Number(raw.updatedAt) || Date.now());
     }
   }
@@ -126,7 +111,6 @@ function mergeHoldingsList(records) {
       ticker: agg.ticker,
       shares: roundShares(agg.rawShares),
       costBasis: agg.rawShares > 0 ? round2(agg.rawCostTotal / agg.rawShares) : 0,
-      notes: agg.notes,
       updatedAt: agg.updatedAt,
     }))
     .sort((a, b) => a.ticker.localeCompare(b.ticker));
@@ -139,7 +123,7 @@ export async function listPositions(uid) {
   let needsMigration = false;
   for (const rec of all) {
     const ticker = cleanTicker(rec.ticker);
-    if (!ticker || rec.id !== ticker || seen.has(ticker) || "purchaseDate" in rec) {
+    if (!ticker || rec.id !== ticker || seen.has(ticker) || "purchaseDate" in rec || "notes" in rec) {
       needsMigration = true;
       break;
     }
@@ -150,7 +134,7 @@ export async function listPositions(uid) {
     return all.sort((a, b) => a.ticker.localeCompare(b.ticker));
   }
 
-  // Automatically merge legacy multi-lot / pos_* records into single holdings per ticker
+  // Automatically merge legacy multi-lot / pos_* / notes records into clean single holdings per ticker
   const merged = mergeHoldingsList(all);
   const db = await openUserDb(uid);
   return new Promise((resolve, reject) => {
@@ -181,7 +165,6 @@ export async function savePosition(uid, pos) {
     ticker,
     shares: roundShares(Number(pos.shares)),
     costBasis: round2(Number(pos.costBasis)),
-    notes: String(pos.notes || "").trim(),
     updatedAt: Date.now(),
   };
   await withStore(uid, "positions", "readwrite", (s) => s.put(clean));
@@ -192,7 +175,7 @@ export async function savePosition(uid, pos) {
  * Buy shares of a ticker: if the ticker already exists in IndexedDB, merges using
  * weighted-average cost basis: (oldShares*oldCost + addShares*addCost) / (oldShares + addShares).
  */
-export async function buyPosition(uid, { ticker, shares, costBasis, notes, replaceNotes = false }) {
+export async function buyPosition(uid, { ticker, shares, costBasis }) {
   const sym = cleanTicker(ticker);
   const addShares = Number(shares);
   const addCost = Number(costBasis);
@@ -218,7 +201,6 @@ export async function buyPosition(uid, { ticker, shares, costBasis, notes, repla
           ticker: sym,
           shares: roundShares(totalShares),
           costBasis: round2(avgCost),
-          notes: replaceNotes ? String(notes ?? existing.notes ?? "").trim() : mergeNotes(existing.notes, notes),
           updatedAt: Date.now(),
         };
       } else {
@@ -227,7 +209,6 @@ export async function buyPosition(uid, { ticker, shares, costBasis, notes, repla
           ticker: sym,
           shares: roundShares(addShares),
           costBasis: round2(addCost),
-          notes: String(notes || "").trim(),
           updatedAt: Date.now(),
         };
       }
@@ -250,7 +231,7 @@ export async function buyPosition(uid, { ticker, shares, costBasis, notes, repla
  * Sell shares of an existing holding: subtracts shares while keeping average cost basis unchanged.
  * If remaining shares drop to 0, removes the holding from IndexedDB.
  */
-export async function sellPosition(uid, { ticker, shares, notes, replaceNotes = false }) {
+export async function sellPosition(uid, { ticker, shares }) {
   const sym = cleanTicker(ticker);
   const sellShares = Number(shares);
   if (!sym || !Number.isFinite(sellShares) || sellShares <= 0) {
@@ -290,7 +271,6 @@ export async function sellPosition(uid, { ticker, shares, notes, replaceNotes = 
           ticker: sym,
           shares: remaining,
           costBasis: round2(existing.costBasis),
-          notes: replaceNotes ? String(notes ?? existing.notes ?? "").trim() : existing.notes || "",
           updatedAt: Date.now(),
         };
         store.put(clean);

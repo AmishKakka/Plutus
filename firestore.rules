@@ -8,15 +8,15 @@ service cloud.firestore {
     // ===============================================================
     //
     // Plutus stores ONLY non-sensitive metadata and public research in
-    // Firestore. Portfolio positions, cost basis, shares, and private
-    // notes remain strictly local in IndexedDB.
+    // Firestore. Portfolio positions, cost basis, and share counts
+    // remain strictly local in IndexedDB.
     //
     // Collection: users
     // Document ID: {userId} (matches request.auth.uid)
     // Fields:
     //   - uid: string (required, immutable, matches userId)
     //   - displayName: string (optional, 0-80 chars)
-    //   - settings: map (required) -> { strictMode: bool, theme: string ('light'|'dark') }
+    //   - settings: map (required) -> { strictMode: bool }
     //   - createdAt: timestamp (required, immutable)
     //   - updatedAt: timestamp (required)
     //
@@ -73,10 +73,9 @@ service cloud.firestore {
 
     function isValidSettings(settings) {
       return settings is map &&
-        settings.keys().hasOnly(['strictMode', 'theme']) &&
-        settings.keys().hasAll(['strictMode', 'theme']) &&
-        settings.strictMode is bool &&
-        settings.theme in ['light', 'dark'];
+        settings.keys().hasOnly(['strictMode']) &&
+        settings.keys().hasAll(['strictMode']) &&
+        settings.strictMode is bool;
     }
 
     function isValidUserDoc(data, userId) {
@@ -127,10 +126,6 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId);
       }
-    }
-
-    match /tickerCache/{ticker} {
-      allow read, write: if false;
     }
 
     match /{document=**} {

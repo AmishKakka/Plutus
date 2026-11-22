@@ -38,7 +38,7 @@
 
           <ul class="arch-list">
             <li>
-              <strong>IndexedDB Vault:</strong> Positions, cost basis, and private notes stay strictly in your browser.
+              <strong>IndexedDB Vault:</strong> Positions, share counts, and cost basis stay strictly in your browser.
             </li>
             <li>
               <strong>On-Device Routing:</strong> Personal prompts run locally via <code>ONLY_ON_DEVICE</code> or require explicit anonymized consent.
@@ -215,7 +215,7 @@
                 <textarea
                   id="chat-input"
                   rows="2"
-                  placeholder="Ask about your holdings, notes, or concepts…"
+                  placeholder="Ask about your holdings, performance, or concepts…"
                 ></textarea>
                 <button type="submit" id="btn-chat-send" aria-label="Send message" title="Send">
                   <span class="material-symbols-outlined" style="font-size: 18px">arrow_upward</span>
@@ -300,6 +300,40 @@
                     <button type="button" id="btn-save-deepdive" class="secondary sm">Save Report</button>
                   </div>
                 </div>
+
+                <section id="dd-position-callout" class="dd-position-callout hidden" aria-live="polite">
+                  <div class="dd-position-head">
+                    <div class="dd-position-title-group">
+                      <span class="material-symbols-outlined dd-position-icon" aria-hidden="true">shield_lock</span>
+                      <div>
+                        <h4 id="dd-position-title">What This Means for Your Position</h4>
+                        <p class="dd-position-sub">
+                          Private on-device collision · Gemini Nano reads this cloud report alongside your local vault · Never saved to Firestore
+                        </p>
+                      </div>
+                    </div>
+                    <div class="row" style="gap: 6px; flex-shrink: 0">
+                      <span id="dd-position-badge" class="pill green">On-device · 0 B cloud</span>
+                      <button
+                        type="button"
+                        id="btn-dd-position-refresh"
+                        class="ghost sm dd-position-refresh-btn"
+                        title="Regenerate on-device takeaway"
+                        aria-label="Regenerate on-device takeaway"
+                      >
+                        <span class="material-symbols-outlined" style="font-size: 16px">refresh</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="dd-position-metrics" class="dd-position-metrics hidden"></div>
+                  <div id="dd-position-body" class="dd-position-body msg-body"></div>
+
+                  <details id="dd-position-receipt-wrap" class="receipt-box dd-position-receipt hidden">
+                    <summary>On-Device Overlay Privacy Receipt (0 B cloud · not saved to Firestore)</summary>
+                    <pre id="dd-position-receipt-pre" class="receipt-pre"></pre>
+                  </details>
+                </section>
 
                 <p id="dd-thesis-box" class="dd-thesis-copy"></p>
 
@@ -460,10 +494,6 @@
 
           <div id="man-preview" class="banner green hidden"></div>
 
-          <label class="field">
-            Private Note (IndexedDB only)
-            <input id="man-notes" type="text" placeholder="Optional thesis or rebalance rule" />
-          </label>
           <div class="row" style="justify-content: space-between; width: 100%">
             <button type="button" id="btn-man-delete" class="ghost sm hidden" style="color: var(--red)">
               Remove Position
@@ -479,7 +509,7 @@
         <div id="input-csv" class="input-pane hidden" style="display: flex; flex-direction: column; gap: 12px">
           <div class="row" style="justify-content: space-between">
             <p class="muted" style="margin: 0">
-              Headers: <code>ticker,shares,cost_basis,notes</code> (local parse · duplicate tickers merge by avg cost).
+              Headers: <code>ticker,shares,cost_basis</code> (local parse · duplicate tickers merge by avg cost).
             </p>
             <button type="button" id="btn-download-sample-csv" class="secondary sm">Sample CSV</button>
           </div>
@@ -537,7 +567,7 @@
           <span class="pill amber">Consent Required</span>
         </div>
         <p class="muted" style="margin: 0">
-          Your prompt uses private portfolio context while Gemini Nano is offline. Raw share counts, cost basis, and notes are never sent to the cloud.
+          Your prompt uses private portfolio context while Gemini Nano is offline. Raw share counts and cost basis are never sent to the cloud.
         </p>
 
         <div class="banner green">
@@ -567,7 +597,7 @@
           <span id="user-label" class="pill">—</span>
         </div>
         <p class="muted" style="margin: 0">
-          Your holdings, private notes, and chat history remain stored locally in IndexedDB unless wiped below.
+          Your holdings and chat history remain stored locally in IndexedDB unless wiped below.
         </p>
         <label class="toggle-chip" style="padding: 10px 12px; border-radius: var(--radius)">
           <input id="chk-wipe-local" type="checkbox" />

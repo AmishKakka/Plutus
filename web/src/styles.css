@@ -1354,14 +1354,6 @@ tbody tr:hover {
   background: var(--surface-3);
 }
 
-td.note-cell {
-  white-space: normal;
-  max-width: 260px;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-  line-height: 1.4;
-}
-
 /* ---------- AG Grid Vault Helpers ---------- */
 .ag-grid-host {
   width: 100%;
@@ -1465,6 +1457,173 @@ td.note-cell {
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--text);
+}
+
+/* On-Device Position Collision Callout (ONLY_ON_DEVICE · never saved to Firestore) */
+.dd-position-callout {
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dd-position-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dd-position-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dd-position-icon {
+  font-size: 20px;
+  color: var(--accent);
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.dd-position-callout h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.dd-position-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+button.dd-position-refresh-btn {
+  padding: 4px 6px;
+  color: var(--accent);
+}
+
+button.dd-position-refresh-btn:hover:not(:disabled) {
+  background: rgba(20, 83, 45, 0.08);
+  color: var(--accent-hover);
+}
+
+.dd-position-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--green-border);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+}
+
+.dd-pos-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dd-pos-stat-label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.dd-pos-stat-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dd-pos-stat-val.pos {
+  color: var(--green);
+}
+
+.dd-pos-stat-val.neg {
+  color: var(--red);
+}
+
+.dd-pos-stat-val.warn {
+  color: var(--brass);
+}
+
+.dd-position-body {
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.dd-position-body strong {
+  color: var(--text);
+}
+
+.dd-position-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: var(--text-soft);
+}
+
+.dd-position-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dd-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes dd-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.dd-position-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.dd-position-receipt {
+  margin-top: 2px;
+  border-top-color: var(--green-border);
+}
+
+@media (max-width: 780px) {
+  .dd-position-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .dd-thesis-copy {

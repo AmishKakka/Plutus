@@ -241,12 +241,9 @@ export function setPositionsQuickFilter(text) {
 }
 
 export function exportPositionsCsv(rows) {
-  // Export in Plutus's round-trip CSV schema (ticker,shares,cost_basis,notes)
-  const header = "ticker,shares,cost_basis,notes";
-  const lines = (rows || []).map((r) => {
-    const safeNote = `"${String(r.notes || "").replace(/"/g, '""')}"`;
-    return `${r.ticker},${r.shares},${r.costBasis},${safeNote}`;
-  });
+  // Export in Plutus's round-trip CSV schema (ticker,shares,cost_basis)
+  const header = "ticker,shares,cost_basis";
+  const lines = (rows || []).map((r) => `${r.ticker},${r.shares},${r.costBasis}`);
   const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

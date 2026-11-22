@@ -9,7 +9,6 @@ export function anonymizePortfolioForCloud(metrics, maxRows = 15) {
   const strippedSummary = [
     "All share counts (removed)",
     "All cost basis prices & exact dollar values (removed)",
-    "All personal investment notes (removed)",
     "Prior on-device conversation turns & memory (omitted)",
   ];
 
@@ -25,17 +24,19 @@ export function anonymizePortfolioForCloud(metrics, maxRows = 15) {
 }
 
 /**
- * Defensive runtime assertion ensuring private notes or exact dollar amounts
- * are not accidentally embedded in an outgoing cloud payload.
+ * Defensive runtime assertion ensuring exact cost basis or share count strings
+ * are not accidentally embedded in an outgoing anonymized cloud payload.
  */
 export function scanCloudPayloadForLeaks(payloadText, positions = []) {
   const findings = [];
-  const lower = String(payloadText || "").toLowerCase();
+  const text = String(payloadText || "");
 
   for (const pos of positions) {
-    const note = (pos.notes || "").trim();
-    if (note.length >= 12 && lower.includes(note.toLowerCase())) {
-      findings.push(`Private note for ${pos.ticker} detected in cloud payload`);
+    if (pos.costBasis && text.includes(`avg_cost=$${pos.costBasis}`)) {
+      findings.push(`Exact cost basis for ${pos.ticker} detected in cloud payload`);
+    }
+    if (pos.shares && text.includes(`shares=${pos.shares}`)) {
+      findings.push(`Exact share count for ${pos.ticker} detected in cloud payload`);
     }
   }
 

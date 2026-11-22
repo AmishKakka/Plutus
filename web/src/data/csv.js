@@ -7,7 +7,7 @@ const MAX_CSV_ROWS = 1000; // Keeps IndexedDB & UI fast and responsive
 
 /**
  * Parses a portfolio CSV completely client-side (zero cloud upload).
- * Expected headers: ticker, shares, cost_basis, notes (optional)
+ * Expected headers: ticker, shares, cost_basis
  * Any duplicate tickers are automatically merged by weighted-average cost on import.
  */
 export function parsePortfolioCsv(csvText) {
@@ -43,7 +43,6 @@ export function parsePortfolioCsv(csvText) {
     const costBasis = Number(
       String(row.cost_basis ?? row.costbasis ?? row.avg_cost ?? row.price ?? "").replace(/[$,]/g, "")
     );
-    const notes = String(row.notes ?? row.note ?? "").trim();
 
     const rowErrors = [];
     if (!TICKER_RE.test(ticker)) {
@@ -63,7 +62,6 @@ export function parsePortfolioCsv(csvText) {
         ticker,
         shares,
         costBasis,
-        notes,
       });
     }
   });

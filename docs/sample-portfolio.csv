@@ -1,9 +1,9 @@
-ticker,shares,cost_basis,notes
-NVDA,75,92.40,"Core AI infra winner; trim 20% if weight exceeds 18%"
-AAPL,45,182.50,"Long-term compounder, hold for services margin growth"
-MSFT,28,342.00,"Enterprise cloud anchor; monitor AI capex payoff"
-GOOGL,55,144.20,"Search + Cloud valuation discount"
-AVGO,30,174.50,"Custom ASIC infrastructure leader; watch hyperscaler demand"
-UNH,12,548.00,"Defensive healthcare allocation; monitor medical cost ratio"
-XOM,48,124.80,"Energy inflation hedge and free cash flow yield"
-VOO,25,468.00,"Core S&P 500 index anchor"
+ticker,shares,cost_basis
+NVDA,75,92.40
+AAPL,45,182.50
+MSFT,28,342.00
+GOOGL,55,144.20
+AVGO,30,174.50
+UNH,12,548.00
+XOM,48,124.80
+VOO,25,468.00

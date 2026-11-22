@@ -22,15 +22,10 @@ export function computePortfolioMetrics(positions, marketMap = {}) {
         ticker,
         rawShares: shares,
         rawCostTotal: shares * costBasis,
-        notes: String(pos.notes || "").trim(),
       });
     } else {
       existing.rawShares += shares;
       existing.rawCostTotal += shares * costBasis;
-      const incoming = String(pos.notes || "").trim();
-      if (incoming && !existing.notes.includes(incoming)) {
-        existing.notes = existing.notes ? `${existing.notes} · ${incoming}` : incoming;
-      }
     }
   }
 
@@ -58,7 +53,6 @@ export function computePortfolioMetrics(positions, marketMap = {}) {
       name,
       shares,
       costBasis: weightedAvgCost,
-      notes: agg.notes,
       price,
       priceSource,
       dayChangePct,
@@ -67,7 +61,6 @@ export function computePortfolioMetrics(positions, marketMap = {}) {
       unrealizedPnL,
       unrealizedPnLPct,
       dayPnL,
-      weightPct: 0,
     });
   }
 
@@ -117,9 +110,8 @@ export function formatPortfolioForNano(metrics, maxRows = 15) {
     const daySign = r.dayChangePct >= 0 ? "+" : "";
     const flags = [];
     if (r.weightPct >= 15) flags.push("CONCENTRATION>=15%");
-    const notePart = r.notes ? ` | private_note="${r.notes.slice(0, 110)}"` : "";
     const flagPart = flags.length ? ` | flags=[${flags.join(",")}]` : "";
-    return `${r.ticker}: weight=${r.weightPct}% | shares=${r.shares} | avg_cost=$${r.costBasis} | price=$${r.price} | val=$${r.marketValue} | pnl=${pnlSign}$${Math.abs(r.unrealizedPnL)} (${pnlSign}${Math.abs(r.unrealizedPnLPct)}%) | day=${daySign}${r.dayChangePct}%${flagPart}${notePart}`;
+    return `${r.ticker}: weight=${r.weightPct}% | shares=${r.shares} | avg_cost=$${r.costBasis} | price=$${r.price} | val=$${r.marketValue} | pnl=${pnlSign}$${Math.abs(r.unrealizedPnL)} (${pnlSign}${Math.abs(r.unrealizedPnLPct)}%) | day=${daySign}${r.dayChangePct}%${flagPart}`;
   });
 
   return `${header}\n${lines.join("\n")}`;

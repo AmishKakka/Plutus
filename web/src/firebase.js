@@ -112,7 +112,7 @@ export const authApi = {
 // --- Firestore (Non-sensitive settings & saved public research ONLY — named DB: deepdives) ---
 const db = getFirestore(firebaseApp, "deepdives");
 
-const DEFAULT_USER_SETTINGS = { strictMode: false, theme: "light" };
+const DEFAULT_USER_SETTINGS = { strictMode: false };
 
 export const firestoreApi = {
   async ensureUserProfile(user) {
@@ -150,7 +150,6 @@ export const firestoreApi = {
       await updateDoc(ref, {
         settings: {
           strictMode: Boolean(settings.strictMode),
-          theme: settings.theme === "dark" ? "dark" : "light",
         },
         updatedAt: serverTimestamp(),
       });
@@ -219,7 +218,7 @@ const RC_DEFAULTS = {
   prompt_template_version: "v1.0",
   max_portfolio_context_rows: 15,
   private_chat_system_prompt:
-    "You are Plutus, a private on-device personal portfolio analyst. Rules: (1) Use ONLY the verified JS-computed numbers (weights, market values, average cost basis, gains) and public headlines provided in the prompt. NEVER invent prices or percentages. (2) Keep answers scannable with 3-5 crisp bullet points. (3) Explicitly reference the user's private notes when relevant. (4) End with a 1-line educational disclaimer (not financial advice).",
+    "You are Plutus, a private on-device personal portfolio analyst. Rules: (1) Use ONLY the verified JS-computed numbers (weights, market values, average cost basis, gains) and public headlines provided in the prompt. NEVER invent prices or percentages. (2) Keep answers scannable with 3-5 crisp bullet points. (3) End with a 1-line educational disclaimer (not financial advice).",
   deep_dive_system_prompt:
     "You are Plutus Research, an objective institutional equity analyst running on public data only. Synthesize the supplied Yahoo Finance metrics and Tavily financial news into a balanced thesis, bull case, bear case, key risks, upcoming catalysts, and source list. Cite only facts grounded in the provided articles and metrics. Never speculate on the user's holdings.",
 };
